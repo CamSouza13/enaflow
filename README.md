@@ -63,7 +63,17 @@ The computed Finn cycling index, 0.110, also matches the original publication. D
 
 `tests/test_properties.py` checks identities that hold for any steady-state model on randomly generated networks.
 
-Validation covers one empirical model. The other 99 models distributed with enaR have not been compared.
+A second model, Cone Spring (Tilly 1968), is validated against sources independent of enaR in `tests/test_cone_spring_reference.py`. Total system throughput (42,445) and ascendency (56,725.48) match the program output printed in Ulanowicz (1986). TST (30,626), FCI (0.09), the indirect-to-direct ratio (1.02), and connectance (0.32) match the model table of "Evidence for the Dominance of Indirect Effects in 50 Trophically-Based Ecosystem Networks" (arXiv:1009.1841).
+
+Development capacity needs care when comparing with older literature. Ulanowicz (1986) computed it from compartment throughputs and reported 93,171.56 for Cone Spring. enaR and `enaflow` compute it from individual flows, which gives 135,864.73 for the same network. The test reproduces the 1986 figure from the model data to confirm the flows.
+
+Validation covers two empirical models. The other models distributed with enaR have not been compared, because R could not be installed in the build environment.
+
+## Web app
+
+`web/index.html` runs the analysis in a browser with no installation. Paste a flow matrix and boundary vectors, or load the Oyster Reef example. The page uses `web/enaflow.js`, a JavaScript port of the flow, ascendency, and structure functions. No data leaves the page.
+
+`tests/test_web_port.py` runs the port under Node and compares it with the Python implementation on the Oyster Reef model and 25 random balanced networks. The port omits `mlam1A` and `rho`.
 
 ## Not implemented
 
@@ -77,5 +87,7 @@ GPL-3.0-or-later. The implementation follows the conventions of enaR, which is G
 
 - Borrett, S. R., and M. K. Lau. 2014. enaR: An R package for Ecosystem Network Analysis. Methods in Ecology and Evolution 5:1206-1213.
 - Dame, R. F., and B. C. Patten. 1981. Analysis of energy flows in an intertidal oyster reef. Marine Ecology Progress Series 5:115-124.
+- Evidence for the Dominance of Indirect Effects in 50 Trophically-Based Ecosystem Networks. arXiv:1009.1841.
 - Finn, J. T. 1976. Measures of ecosystem structure and function derived from analysis of flows. Journal of Theoretical Biology 56:363-380.
+- Tilly, L. J. 1968. The structure and dynamics of Cone Spring. Ecological Monographs 38:169-197.
 - Ulanowicz, R. E. 1986. Growth and Development: Ecosystems Phenomenology. Springer.

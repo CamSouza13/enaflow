@@ -192,7 +192,7 @@ class Model:
 
 
 def load_example(name: str = "oyster_reef") -> Model:
-    """Load a bundled example model. Available: ``oyster_reef``."""
+    """Load a bundled example model. Available: ``oyster_reef``, ``cone_spring``."""
     ref = resources.files("enaflow").joinpath("data", f"{name}.json")
     if not ref.is_file():
         raise KeyError(f"no bundled model named {name!r}")

@@ -36,11 +36,12 @@ def structure_analysis(model: Model) -> dict[str, float]:
     A = adjacency(model)
     n = model.n
     L = int(A.sum())
-    mags = np.sort(np.round(np.abs(np.linalg.eigvals(A.astype(float))), 7))[::-1]
-    lam1 = float(mags[0])
+    exact = np.sort(np.abs(np.linalg.eigvals(A.astype(float))))[::-1]
+    mags = np.round(exact, 7)  # rounded only to count repeated magnitudes
+    lam1 = float(exact[0])
     mult = int(np.count_nonzero(mags == mags[0]))
     if n - mult > 0 and mags[mult] > 0:
-        rho = lam1 / float(mags[mult])
+        rho = lam1 / float(exact[mult])
     else:
         rho = float("nan")
     n_comp, labels = connected_components(csr_matrix(A), directed=True, connection="strong")

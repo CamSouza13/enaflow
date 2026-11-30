@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ecological Network Analysis</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 1000px; padding: 24px 16px 64px; }
+  h1 { font-size: 1.5rem; margin: 0 0 8px; } h2 { font-size: 1.1rem; margin: 28px 0 8px; }
+  label { display: block; font-size: 14px; margin-top: 10px; }
+  textarea, input { font: 13px/1.4 ui-monospace, monospace; width: 100%; box-sizing: border-box; padding: 6px 8px; }
+  button { font: inherit; padding: 7px 14px; cursor: pointer; }
+  .actions { margin: 16px 0; display: flex; gap: 8px; flex-wrap: wrap; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; font-size: 14px; margin-bottom: 8px; }
+  th, td { text-align: left; padding: 5px 10px; border-bottom: 1px solid rgba(128,128,128,.35); white-space: nowrap; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 32px; }
+  #error { font-weight: 600; margin: 8px 0; } .note { font-size: 14px; opacity: .85; }
+</style>
+</head>
+<body>
+<h1>Ecological Network Analysis</h1>
+<p>Throughflow analysis, ascendency, and structural statistics for a steady-state compartment model. Everything runs in the browser. No data leaves the page.</p>
+<label>Compartment names, comma separated<input id="names"></label>
+<label>Flow matrix. One row per line, values separated by commas or spaces. Row i, column j is the flow from compartment i to compartment j.<textarea id="flow" rows="7"></textarea></label>
+<label>Boundary inputs<input id="input"></label>
+<label>Exports<input id="export"></label>
+<label>Respiration<input id="respiration"></label>
+<label>Storage (optional)<input id="storage"></label>
+<div class="actions"><button id="go">Analyze</button><button id="example">Load the Oyster Reef example</button></div>
+<div id="error" role="alert"></div>
+<div id="out"></div>
+<p class="note">The example is the intertidal oyster reef model of Dame and Patten (1981), Marine Ecology Progress Series 5:115-124. Statistic names follow the R package enaR (Borrett and Lau 2014).</p>
+<script src="enaflow.js"></script>
+<script>
+const EXAMPLE = {"names": ["Filter Feeders", "Microbiota", "Meiofauna", "Deposit Feeders", "Predators", "Deposited Detritus"], "flow": [[0.0, 0.0, 0.0, 0.0, 0.5135, 15.791], [0.0, 0.0, 1.206, 1.206, 0.0, 0.0], [0.0, 0.0, 0.0, 0.6609, 0.0, 4.2403], [0.0, 0.0, 0.0, 0.0, 0.1721, 1.9076], [0.0, 0.0, 0.0, 0.0, 0.0, 0.3262], [0.0, 8.1721, 7.2745, 0.6431, 0.0, 0.0]], "input": [41.47, 0.0, 0.0, 0.0, 0.0, 0.0], "export": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "respiration": [25.165, 5.76, 3.5794, 0.4303, 0.3594, 6.1759], "storage": [2000.0, 2.4121, 24.121, 16.274, 69.237, 1000.0]};
+const $ = id => document.getElementById(id);
+const nums = s => s.trim() === "" ? null : s.trim().split(/[\s,]+/).map(Number);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = v => Number.isInteger(v) ? String(v) : (Math.abs(v) >= 1000 ? v.toFixed(2) : v.toPrecision(6));
+function kv(title, obj) {
+  return "<div><h2>" + title + "</h2><table><tbody>" + Object.keys(obj).map(k =>
+    "<tr><td>" + esc(k) + '</td><td class="num">' + fmt(obj[k]) + "</td></tr>").join("") + "</tbody></table></div>";
+}
+function matrix(title, names, M) {
+  return "<h2>" + title + '</h2><div class="wrap"><table><thead><tr><th></th>' + names.map(n => "<th>" + esc(n) + "</th>").join("") +
+    "</tr></thead><tbody>" + M.map((r, i) => "<tr><th>" + esc(names[i]) + "</th>" + r.map(v => '<td class="num">' + v.toPrecision(5) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
+}
+function analyze() {
+  const err = $("error"), out = $("out"); err.textContent = ""; out.innerHTML = "";
+  try {
+    const model = {
+      names: $("names").value.split(",").map(s => s.trim()).filter(Boolean),
+      flow: $("flow").value.trim().split(/\n+/).map(nums),
+      input: nums($("input").value), export: nums($("export").value), respiration: nums($("respiration").value),
+      storage: nums($("storage").value)
+    };
+    const f = Enaflow.flowAnalysis(model), a = Enaflow.ascendency(model), s = Enaflow.structure(model);
+    let html = '<div class="grid">' + kv("Flow statistics", f.stats) + kv("Ascendency", a) + kv("Structure", s) + "</div>";
+    const rt = model.storage ? Enaflow.residenceTime(model) : null;
+    html += '<h2>Throughflow' + (rt ? " and residence time" : "") + '</h2><div class="wrap"><table><thead><tr><th></th><th>throughflow</th>' +
+      (rt ? "<th>residence time</th>" : "") + "</tr></thead><tbody>" + f.names.map((n, i) => "<tr><th>" + esc(n) + '</th><td class="num">' + fmt(f.T[i]) +
+      "</td>" + (rt ? '<td class="num">' + fmt(rt[i]) + "</td>" : "") + "</tr>").join("") + "</tbody></table></div>";
+    html += matrix("Integral flow intensities N (output oriented)", f.names, f.N);
+    html += matrix("Direct flow intensities G (output oriented)", f.names, f.G);
+    out.innerHTML = html;
+  } catch (e) { err.textContent = e.message; }
+}
+$("go").addEventListener("click", analyze);
+$("example").addEventListener("click", () => {
+  $("names").value = EXAMPLE.names.join(", ");
+  $("flow").value = EXAMPLE.flow.map(r => r.join(", ")).join("\n");
+  for (const k of ["input", "export", "respiration", "storage"]) $(k).value = EXAMPLE[k].join(", ");
+  analyze();
+});
+</script>
+</body>
+</html>
