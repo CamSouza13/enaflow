@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "enaflow: flow-based Ecological Network Analysis in Python"
+abstract: "Throughflow analysis, ascendency, and structural statistics for compartment flow networks."
+type: software
+version: 0.1.0
+date-released: 2026-11-29
+license: GPL-3.0-or-later
+authors:
+  - family-names: Souza
+    given-names: Cameron
+    orcid: "https://orcid.org/0009-0006-0296-3697"
+    affiliation: "Oregon State University"

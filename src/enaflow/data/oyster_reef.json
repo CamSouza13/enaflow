@@ -1,0 +1,104 @@
+{
+ "name": "Oyster Reef",
+ "units": "kcal m^-2 day^-1 (flows)",
+ "source": "Dame, R. F., and B. C. Patten. 1981. Analysis of energy flows in an intertidal oyster reef. Marine Ecology Progress Series 5:115-124. Values taken from the oyster dataset distributed with enaR (Borrett and Lau 2014, GPL-3).",
+ "orientation": "flow[i][j] is the flow from compartment i to compartment j",
+ "names": [
+  "Filter Feeders",
+  "Microbiota",
+  "Meiofauna",
+  "Deposit Feeders",
+  "Predators",
+  "Deposited Detritus"
+ ],
+ "flow": [
+  [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.5135,
+   15.791
+  ],
+  [
+   0.0,
+   0.0,
+   1.206,
+   1.206,
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   0.0,
+   0.0,
+   0.6609,
+   0.0,
+   4.2403
+  ],
+  [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.1721,
+   1.9076
+  ],
+  [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.3262
+  ],
+  [
+   0.0,
+   8.1721,
+   7.2745,
+   0.6431,
+   0.0,
+   0.0
+  ]
+ ],
+ "input": [
+  41.47,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "export": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "respiration": [
+  25.165,
+  5.76,
+  3.5794,
+  0.4303,
+  0.3594,
+  6.1759
+ ],
+ "storage": [
+  2000.0,
+  2.4121,
+  24.121,
+  16.274,
+  69.237,
+  1000.0
+ ],
+ "living": [
+  true,
+  true,
+  true,
+  true,
+  true,
+  false
+ ]
+}
