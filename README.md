@@ -44,6 +44,16 @@ model = ena.Model(
 model.is_balanced()
 ```
 
+A model can also be built from a list of transfers, and drawn:
+
+```python
+model = ena.from_transfers([("external", "soil", 80), ("soil", "crop", 120), ...],
+                           respiration_sinks=["atmosphere"])
+print(ena.to_dot(model))      # Graphviz text
+```
+
+`examples/farm_nutrient_loop.py` analyzes nitrogen flows on a synthetic mixed farm this way.
+
 Analyses that assume steady state raise `UnbalancedModelError` when any compartment's inflow and outflow differ by 5 percent or more. Pass `balance_tol_percent=None` to skip the check.
 
 ## What is implemented

@@ -9,7 +9,7 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
-__all__ = ["Model", "UnbalancedModelError", "load_example"]
+__all__ = ["Model", "UnbalancedModelError", "load_example", "from_transfers", "to_dot"]
 
 
 class UnbalancedModelError(ValueError):
@@ -197,3 +197,65 @@ def load_example(name: str = "oyster_reef") -> Model:
     if not ref.is_file():
         raise KeyError(f"no bundled model named {name!r}")
     return Model.from_dict(json.loads(ref.read_text(encoding="utf-8")))
+
+
+def from_transfers(transfers, boundary: str = "external", respiration_sinks: Sequence[str] = ()) -> Model:
+    """Build a model from a list of transfers.
+
+    transfers : rows of ``(source, sink, amount)``, or a table with those
+        columns. Repeated pairs are summed.
+    boundary : name standing for everything outside the system. Transfers
+        from it become boundary inputs and transfers to it become exports.
+    respiration_sinks : names of external sinks whose inflows count as
+        dissipative losses rather than exports (for example ``"atmosphere"``).
+    """
+    if hasattr(transfers, "itertuples"):
+        rows = [(r.source, r.sink, float(r.amount)) for r in transfers.itertuples(index=False)]
+    else:
+        rows = [(s, t, float(a)) for s, t, a in transfers]
+    outside = {boundary, *respiration_sinks}
+    names = sorted({n for s, t, _ in rows for n in (s, t) if n not in outside})
+    if not names:
+        raise ValueError("no internal compartments found")
+    idx = {n: i for i, n in enumerate(names)}
+    k = len(names)
+    flow = np.zeros((k, k))
+    inp, exp, resp = np.zeros(k), np.zeros(k), np.zeros(k)
+    for s, t, a in rows:
+        if a < 0:
+            raise ValueError("transfer amounts must be non-negative")
+        if s in outside and t in outside:
+            raise ValueError("a transfer cannot run between two external names")
+        if s in outside:
+            if s != boundary:
+                raise ValueError(f"{s!r} is a sink and cannot supply a transfer")
+            inp[idx[t]] += a
+        elif t == boundary:
+            exp[idx[s]] += a
+        elif t in outside:
+            resp[idx[s]] += a
+        else:
+            if s == t:
+                raise ValueError("a compartment cannot transfer to itself")
+            flow[idx[s], idx[t]] += a
+    return Model(names, flow, input=inp, export=exp, respiration=resp)
+
+
+def to_dot(model: Model, digits: int = 3) -> str:
+    """Graphviz DOT text for a model, with flows as edge labels."""
+    q = lambda s: '"' + str(s).replace('"', r'\"') + '"'
+    f = lambda v: f"{v:.{digits}g}"
+    lines = ["digraph flows {", "  rankdir=LR;", "  node [shape=box];", '  outside_in [shape=plaintext, label="inputs"];',
+             '  outside_out [shape=plaintext, label="outputs"];']
+    for i, name in enumerate(model.names):
+        lines.append(f"  {q(name)};")
+        if model.input[i] > 0:
+            lines.append(f"  outside_in -> {q(name)} [label={q(f(model.input[i]))}, style=dashed];")
+        if model.output[i] > 0:
+            lines.append(f"  {q(name)} -> outside_out [label={q(f(model.output[i]))}, style=dashed];")
+    for i, src in enumerate(model.names):
+        for j, dst in enumerate(model.names):
+            if model.flow[i, j] > 0:
+                lines.append(f"  {q(src)} -> {q(dst)} [label={q(f(model.flow[i, j]))}];")
+    lines.append("}")
+    return "\n".join(lines) + "\n"

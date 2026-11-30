@@ -82,3 +82,45 @@ def test_input_validation():
         ena.Model(["a", "a"], [[0, 1], [0, 0]])
     with pytest.raises(ValueError):
         ena.Model(["a", "b"], [[0, -1], [0, 0]])
+
+
+FARM = [("external", "soil", 80.0), ("external", "livestock", 40.0), ("soil", "crop", 120.0), ("crop", "livestock", 60.0),
+        ("crop", "soil", 20.0), ("livestock", "manure", 70.0), ("manure", "soil", 60.0), ("crop", "external", 40.0),
+        ("livestock", "external", 30.0), ("manure", "atmosphere", 10.0), ("soil", "atmosphere", 40.0)]
+
+
+def test_from_transfers_builds_a_balanced_model():
+    m = ena.from_transfers(FARM, respiration_sinks=["atmosphere"])
+    assert m.names == ("crop", "livestock", "manure", "soil")
+    assert m.imbalance_percent().max() == 0
+    assert m.input.sum() == 120 and m.export.sum() == 70 and m.respiration.sum() == 50
+    assert m.flow[m.names.index("soil"), m.names.index("crop")] == 120
+    s = ena.flow_analysis(m).stats
+    assert s["TST"] == pytest.approx(sum(m.throughflow_in))
+    assert 0 < s["FCI"] < 1
+
+
+def test_from_transfers_accepts_a_table_and_sums_repeats():
+    import pandas as pd
+    df = pd.DataFrame(FARM + [("soil", "crop", 0.0)], columns=["source", "sink", "amount"])
+    a, b = ena.from_transfers(df, respiration_sinks=["atmosphere"]), ena.from_transfers(FARM, respiration_sinks=["atmosphere"])
+    np.testing.assert_array_equal(a.flow, b.flow)
+    doubled = ena.from_transfers(FARM + [("soil", "crop", 5.0)], respiration_sinks=["atmosphere"])
+    assert doubled.flow[3, 0] == 125
+
+
+def test_from_transfers_rejects_bad_rows():
+    with pytest.raises(ValueError):
+        ena.from_transfers([("external", "external", 1.0)])
+    with pytest.raises(ValueError):
+        ena.from_transfers([("a", "a", 1.0)])
+    with pytest.raises(ValueError):
+        ena.from_transfers([("atmosphere", "a", 1.0)], respiration_sinks=["atmosphere"])
+
+
+def test_to_dot_lists_every_flow():
+    m = ena.from_transfers(FARM, respiration_sinks=["atmosphere"])
+    dot = ena.to_dot(m)
+    assert dot.startswith("digraph flows {") and dot.rstrip().endswith("}")
+    assert dot.count(" -> ") == int((m.flow > 0).sum() + (m.input > 0).sum() + (m.output > 0).sum())
+    assert '"soil" -> "crop" [label="120"];' in dot
